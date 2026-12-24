@@ -1084,8 +1084,52 @@ __JS__
 </body>
 </html>
 """
+# ---------- files-index.json (for Ozmo file lookup) ----------
+def write_files_index():
+    import datetime
+    files, seen = [], set()
+    for sec in DATA["sections"]:
+        def walk(fid, trail):
+            for e in sec["kids"].get(fid, []):
+                if e["f"]:
+                    if e["i"] in seen:
+                        continue
+                    seen.add(e["i"])
+                    walk(e["i"], trail + [e["n"]])
+                else:
+                    files.append({
+                        "name": e["n"],
+                        "path": sec["title"] + "/" + ("/".join(trail) + "/" if trail else ""),
+                        "id": e["i"],
+                        "link": "https://drive.google.com/file/d/%s/view" % e["i"],
+                        "mime": e["m"],
+                        "size": e["s"],
+                        "modified": e["d"],
+                        "section": sec["id"],
+                    })
+        for r in sec["roots"]:
+            if r in seen:
+                continue
+            seen.add(r)
+            walk(r, [])
+    uniq = {}
+    for f in files:
+        uniq.setdefault(f["id"], f)
+    files = list(uniq.values())
+    payload = {
+        "generated": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "count": len(files),
+        "files": files,
+    }
+    path = os.path.join(HERE, "files-index.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
+    print("files-index:", len(files), "files,", os.path.getsize(path), "bytes")
+
+
 HTML = HTML.replace("__FONTS__", FONT_CSS).replace("__CSS__", CSS).replace("__JS__", JS)
 with open(OUT, "w", encoding="utf-8") as f:
     f.write(HTML)
+write_files_index()
 print("wrote", OUT, len(HTML.encode()), "bytes;",
       {s["id"]: s["counts"] for s in DATA["sections"]})
