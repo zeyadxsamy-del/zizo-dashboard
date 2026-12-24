@@ -745,16 +745,44 @@ function renderRecent(){
 
 /* ---------- ozmo ---------- */
 var OZCFG=null;
-function ozConfig(cb){
-  if(OZCFG) return cb(OZCFG);
+var K_OZBASE='zeyad-ozmo-base';
+function ozSetState(txt){ var el=document.getElementById('ozstate'); if(el) el.textContent=txt; }
+function ozPickUrl(text){
+  var lines=String(text||'').split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+  for(var i=lines.length-1;i>=0;i--){
+    var msg='';
+    try{ var o=JSON.parse(lines[i]); msg=(o && o.message) || ''; }catch(e){ continue; }
+    var m=String(msg).match(/https?:\/\/[^\s"']+/i);
+    if(m) return m[0];
+  }
+  return '';
+}
+function ozDiscover(cb){
+  ozSetState('looking for the server');
   fetch('config.json?t='+Date.now(), {cache:'no-store'})
     .then(function(r){ return r.json(); })
-    .then(function(j){
-      var base=(j && (j.ozmoApiBase || (j.ozmo && j.ozmo.baseUrl))) || '';
-      OZCFG={baseUrl:base, askPath:(j && j.ozmoAskPath) || '/public/ask'};
-      cb(OZCFG);
+    .catch(function(){ return {}; })
+    .then(function(cfg){
+      cfg=cfg||{};
+      var askPath=cfg.ozmoAskPath || '/public/ask';
+      var cached=LS.get(K_OZBASE,'') || cfg.ozmoApiBase || '';
+      var topic=cfg.ozmoNtfyTopic || 'ozmo-zeyad-2f7c1a9b';
+      var url='https://ntfy.sh/'+encodeURIComponent(topic)+'/json?poll=1&since=10m';
+      return fetch(url, {cache:'no-store'})
+        .then(function(r){ return r.text(); })
+        .then(function(txt){
+          var found=ozPickUrl(txt);
+          if(!found) throw new Error('no url');
+          return {baseUrl:found, askPath:askPath, source:'ntfy'};
+        })
+        .catch(function(){ return {baseUrl:cached, askPath:askPath, source:cached?'cache':''}; });
     })
-    .catch(function(){ OZCFG={baseUrl:'', askPath:'/public/ask'}; cb(OZCFG); });
+    .then(function(res){
+      OZCFG=res;
+      if(res.baseUrl) LS.set(K_OZBASE, res.baseUrl);
+      ozSetState(res.baseUrl ? 'connected' : 'offline');
+      cb(res);
+    });
 }
 function ozHist(){ return LS.get(K_OZ,[]); }
 function ozSave(list){ LS.set(K_OZ, list.slice(-60)); }
@@ -775,10 +803,8 @@ function renderOzmo(){
   log.scrollTop=log.scrollHeight;
   var stateEl=document.getElementById('ozstate');
   var cfgEl=document.getElementById('ozcfg');
-  ozConfig(function(cfg){
-    var ok = !!(cfg && cfg.baseUrl);
-    if(stateEl) stateEl.textContent = ok ? 'connected' : 'not configured';
-    if(cfgEl) cfgEl.innerHTML = ok ? '' : '<span>Ozmo isn\'t available right now.</span>';
+  ozDiscover(function(cfg){
+    if(cfgEl) cfgEl.innerHTML = (cfg && cfg.baseUrl) ? '' : '<span>Ozmo isn\'t available right now.</span>';
   });
   var clr=document.getElementById('ozclear');
   if(clr) clr.onclick=function(){ ozSave([]); renderOzmo(); };
@@ -797,7 +823,7 @@ function ozSend(text){
   var log=document.getElementById('ozlog');
   var wait=document.createElement('div'); wait.className='bub a'; wait.textContent='…';
   if(log){ log.appendChild(wait); log.scrollTop=log.scrollHeight; }
-  ozConfig(function(cfg){
+  ozDiscover(function(cfg){
     if(!cfg || !cfg.baseUrl){
       if(wait) wait.remove();
       ozAppend({r:'e', t:'Ozmo is busy right now, try again in a bit.', ts:Date.now()});
