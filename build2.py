@@ -26,28 +26,39 @@ SECS = [
      "kicker": "Clients · edits · raw footage",
      "blurb": "Every client, delivery and raw shot — browse it right here.",
      "accent": "#FFB47A",
-     "account": "Mindsincedits", "srcnote": "showing Zeyadxsamy until mid-Jan",
-     "roots": ["12NtJ9hlxF4Dl_xy7xWgpaR9FRv40XbQU", "1bN53f3p-89W_j7c_Pz9CzH0wcomx2euM"]},
+     "account": "minssyncedits", "srcnote": "+ Zeyadxsamy (temp until mid-Jan)",
+     "sources": [("msi", None), ("work", ["12NtJ9hlxF4Dl_xy7xWgpaR9FRv40XbQU", "1bN53f3p-89W_j7c_Pz9CzH0wcomx2euM"])]},
     {"id": "study", "no": "02", "title": "Study", "brand": "Term 1 · Baccalaureate",
      "kicker": "Books · projects · plan",
      "blurb": "Second baccalaureate, term one — every subject, session and PDF.",
      "accent": "#7FB0FF",
-     "account": "Itszeyadsamy", "srcnote": "showing Zeyadxsamy",
-     "roots": ["18lPb_Wn_xnZT_EhuMK9QzAGivJcrBCCp"]},
+     "account": "Zeyadxsamy", "srcnote": "\u2192 Itszeyadsamy",
+     "sources": [("study", ["18lPb_Wn_xnZT_EhuMK9QzAGivJcrBCCp"])]},
     {"id": "code", "no": "03", "title": "Code", "brand": "Apps & tools",
      "kicker": "Apps · extensions · builds",
      "blurb": "Everything built, signed and shipped — APKs, extensions, keys.",
      "accent": "#A99BFF",
-     "account": "Zeyadsamyx", "srcnote": "showing Zeyadxsamy",
-     "roots": ["1OBGwn2N6mWvvdAaLR_D60Dq5uL6-oNgS", "1R0Q_JEH0LqFAei7_ETCriwogogw3oHc9"]},
+     "account": "Zeyadxsamy", "srcnote": "\u2192 Zeyadsamyx",
+     "sources": [("code", ["1OBGwn2N6mWvvdAaLR_D60Dq5uL6-oNgS", "1R0Q_JEH0LqFAei7_ETCriwogogw3oHc9"])]},
 ]
 
 FOLDER = "application/vnd.google-apps.folder"
 
 
+TAGS = {"12NtJ9hlxF4Dl_xy7xWgpaR9FRv40XbQU": "temp \u00b7 Zeyadxsamy",
+        "1bN53f3p-89W_j7c_Pz9CzH0wcomx2euM": "temp \u00b7 Zeyadxsamy"}
+
+
 def load(sec):
-    st = json.load(open(os.path.join(CRAWL, "%s.state.json" % sec["id"])))
-    data = st["data"]
+    data = {}
+    roots = []
+    for state_name, root_ids in sec["sources"]:
+        st = json.load(open(os.path.join(CRAWL, "%s.state.json" % state_name)))
+        data.update(st["data"])
+        if root_ids is None:
+            roots += [k for k, v in st["data"].items() if v["depth"] == 0]
+        else:
+            roots += root_ids
     folders, kids = {}, {}
     for fid, node in data.items():
         folders[fid] = {"n": node["name"]}
@@ -69,22 +80,22 @@ def load(sec):
                 parent = other_id
                 break
         folders[fid]["p"] = parent
-    for r in sec["roots"]:
+    for r in roots:
         if r in folders:
             folders[r]["p"] = None
-    return folders, kids
+    return folders, kids, roots
 
 
 DATA = {"sections": []}
 for sec in SECS:
-    folders, kids = load(sec)
+    folders, kids, roots = load(sec)
     nf = sum(1 for e in sum(kids.values(), []) if e["f"])
     nfiles = sum(1 for e in sum(kids.values(), []) if not e["f"])
     DATA["sections"].append({
         "id": sec["id"], "no": sec["no"], "title": sec["title"], "brand": sec["brand"],
         "kicker": sec["kicker"], "blurb": sec["blurb"], "accent": sec["accent"],
         "account": sec["account"], "srcnote": sec["srcnote"],
-        "roots": sec["roots"], "folders": folders, "kids": kids,
+        "roots": roots, "folders": folders, "kids": kids, "tags": TAGS,
         "counts": {"folders": nf, "files": nfiles},
     })
 
@@ -423,11 +434,11 @@ function renderSection(secId, folderId){
 
   const fcards = folders.map(e=>{
     const kids=(sec.kids[e.i]||[]);
-    const hint=kids.slice(0,3).map(x=>x.n).join(' · ');
+    const hint=kids.filter(x=>x.f).slice(0,3).map(x=>x.n).join(' · ');
     return '<div class="fcard" data-folder="'+e.i+'" data-sec="'+sec.id+'">'
       +'<span class="ico" style="--c:'+TINT.folder+'">'+svg('folder')+'</span>'
       +'<span class="tx"><span class="nm">'+esc(e.n)+'</span>'
-      +'<span class="mt">'+(kids.length?kids.length+' items':'empty')+(e.d?' · '+day(e.d):'')+'</span>'
+      +'<span class="mt">'+(kids.length?kids.length+' items':'empty')+(e.d?' · '+day(e.d):'')+(sec.tags[e.i]?' · '+sec.tags[e.i]:'')+'</span>'
       +(hint?'<span class="hint">'+esc(hint)+'</span>':'')+'</span></div>';
   }).join('');
 
