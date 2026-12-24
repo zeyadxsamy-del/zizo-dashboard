@@ -879,14 +879,39 @@ function ozTryList(list, k, text){
     .then(function(txt){ return {text:ozAnswer(txt), base:list[k]}; })
     .catch(function(){ return ozTryList(list, k+1, text); });
 }
-function ozDiscover(cb){
-  ozSetState('looking for the server');
+function ozProbe(base){
+  var ctrl=(typeof AbortController!=='undefined') ? new AbortController() : null;
+  var timer=setTimeout(function(){ if(ctrl) ctrl.abort(); }, 7000);
+  var opts={method:'GET', cache:'no-store'};
+  if(ctrl) opts.signal=ctrl.signal;
+  return fetch(String(base).replace(/\/+$/,'')+'/', opts).then(function(){ clearTimeout(timer); return base; },
+    function(e){ clearTimeout(timer); throw e; });
+}
+function ozProbeList(list, k){
+  if(k>=list.length) return Promise.reject(new Error('none alive'));
+  return ozProbe(list[k]).catch(function(){ return ozProbeList(list, k+1); });
+}
+function ozDiscover(cb, attempt){
+  attempt=attempt||0;
+  if(attempt===0) ozSetState('بيدور على السيرفر…');
   ozCandidates().then(function(res){
     OZCFG=res;
-    if(res.cached) ozSetState('ready');
-    else if(res.urls.length){ ozSetState('ready'); LS.set(K_OZBASE, res.urls[0]); }
-    else ozSetState('offline');
-    cb(res);
+    if(!res.urls.length) throw new Error('no candidates');
+    return ozProbeList(res.urls, 0);
+  }).then(function(base){
+    OZCFG.baseUrl=base;
+    LS.set(K_OZBASE, base);
+    ozSetState('متصل');
+    if(cb) cb(OZCFG);
+  }).catch(function(){
+    if(!document.getElementById('ozstate')) return;
+    if(attempt<6){
+      ozSetState('السيرفر بيعيد التشغيل…');
+      setTimeout(function(){ ozDiscover(cb, attempt+1); }, 5000);
+    } else {
+      ozSetState('غير متاح');
+      if(cb) cb(OZCFG||{});
+    }
   });
 }
 function ozHist(){ return LS.get(K_OZ,[]); }
@@ -899,7 +924,7 @@ function renderOzmo(){
   current={sec:null, folder:null};
   var hist=ozHist();
   view.innerHTML='<div class="viewhead"><div class="crumbs"><a href="#/">Home</a><span class="sepc">/</span>Ozmo</div>'
-    +'<div class="vtitle"><h2>Ozmo.</h2><span class="meta" id="ozstate">looking for the server</span>'
+    +'<div class="vtitle"><h2>Ozmo.</h2><span class="meta" id="ozstate" dir="auto">بيدور على السيرفر…</span>'
     +'<span class="acts"><button class="btn ghost" id="ozclear" type="button">Clear chat</button></span></div></div>'
     +'<div class="chat"><div class="chatlog" id="ozlog">'+hist.map(bubHtml).join('')+'</div>'
     +'<form class="chatbar" id="ozform"><input id="ozin" placeholder="Ask Ozmo" autocomplete="off" spellcheck="false" aria-label="Message Ozmo"><button class="btn ghost" type="submit">Send</button></form>'
@@ -924,8 +949,8 @@ function ozSend(text){
   var attempt=0, MAX=6;
   function round(){
     attempt++;
-    if(attempt===1){ ozSetState('looking for the server'); ozWaitEl('looking for the server…'); }
-    else { ozSetState('server is restarting'); ozWaitEl('server is restarting… retry '+attempt+' of '+MAX); }
+    if(attempt===1){ ozSetState('بيدور على السيرفر…'); ozWaitEl('بيدور على السيرفر…'); }
+    else { ozSetState('السيرفر بيعيد التشغيل…'); ozWaitEl('السيرفر بيعيد التشغيل… محاولة '+attempt+' من '+MAX); }
     ozCandidates().then(function(res){
       OZCFG=res;
       if(!res.urls.length) throw new Error('no candidates');
@@ -933,15 +958,15 @@ function ozSend(text){
     }).then(function(out){
       LS.set(K_OZBASE, out.base);
       OZCFG.baseUrl=out.base;
-      ozSetState('connected');
+      ozSetState('متصل');
       ozDropWait();
       ozAppend({r:'a', t: out.text || '(empty reply)', ts:Date.now()});
     }).catch(function(){
       if(attempt<MAX){ setTimeout(round, 4000); }
       else {
-        ozSetState('offline');
+        ozSetState('غير متاح');
         ozDropWait();
-        ozAppend({r:'e', t:'Ozmo isn\'t available right now.', ts:Date.now()});
+        ozAppend({r:'e', t:'أوزمو مش متاح دلوقتي — جرّب تاني بعد شوية.', ts:Date.now()});
       }
     });
   }
