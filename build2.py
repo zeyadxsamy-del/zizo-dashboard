@@ -595,7 +595,7 @@ __CSS__
     </div>
   </header>
   <main id="view"></main>
-  <footer><span>Built for Zeyad · Work, study &amp; code</span><span class="right">Minds in edits — 2026</span></footer>
+  <footer><span>Built for Zeyad · Work, study &amp; code</span><span class="right">Snapshot · 24 Dec 2026</span></footer>
 </div>
 
 <div class="ov" id="ov">
