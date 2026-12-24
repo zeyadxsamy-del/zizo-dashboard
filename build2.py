@@ -27,38 +27,41 @@ SECS = [
      "blurb": "Every client, delivery and raw shot — browse it right here.",
      "accent": "#FFB47A",
      "account": "minssyncedits", "srcnote": "+ Zeyadxsamy (temp until mid-Jan)",
-     "sources": [("msi", None), ("work", ["12NtJ9hlxF4Dl_xy7xWgpaR9FRv40XbQU", "1bN53f3p-89W_j7c_Pz9CzH0wcomx2euM"])]},
+     "sources": [{"state": "msi", "roots": None, "tag": None},
+                 {"state": "work", "roots": ["12NtJ9hlxF4Dl_xy7xWgpaR9FRv40XbQU", "1bN53f3p-89W_j7c_Pz9CzH0wcomx2euM"], "tag": "temp \u00b7 Zeyadxsamy"}]},
     {"id": "study", "no": "02", "title": "Study", "brand": "Term 1 · Baccalaureate",
      "kicker": "Books · projects · plan",
      "blurb": "Second baccalaureate, term one — every subject, session and PDF.",
      "accent": "#7FB0FF",
-     "account": "Zeyadxsamy", "srcnote": "\u2192 Itszeyadsamy",
-     "sources": [("study", ["18lPb_Wn_xnZT_EhuMK9QzAGivJcrBCCp"])]},
+     "account": "Zeyadxsamy", "srcnote": "",
+     "sources": [{"state": "study", "roots": ["18lPb_Wn_xnZT_EhuMK9QzAGivJcrBCCp"], "tag": None}]},
     {"id": "code", "no": "03", "title": "Code", "brand": "Apps & tools",
      "kicker": "Apps · extensions · builds",
      "blurb": "Everything built, signed and shipped — APKs, extensions, keys.",
      "accent": "#A99BFF",
-     "account": "Zeyadxsamy", "srcnote": "\u2192 Zeyadsamyx",
-     "sources": [("code", ["1OBGwn2N6mWvvdAaLR_D60Dq5uL6-oNgS", "1R0Q_JEH0LqFAei7_ETCriwogogw3oHc9"])]},
+     "account": "itszeyadsamy + zeyadsamyx", "srcnote": "+ Zeyadxsamy (temp)",
+     "sources": [{"state": "its", "roots": None, "tag": "itszeyadsamy"},
+                 {"state": "code", "roots": ["1OBGwn2N6mWvvdAaLR_D60Dq5uL6-oNgS", "1R0Q_JEH0LqFAei7_ETCriwogogw3oHc9"], "tag": "temp \u00b7 Zeyadxsamy"}]},
 ]
 
 FOLDER = "application/vnd.google-apps.folder"
 
 
-TAGS = {"12NtJ9hlxF4Dl_xy7xWgpaR9FRv40XbQU": "temp \u00b7 Zeyadxsamy",
-        "1bN53f3p-89W_j7c_Pz9CzH0wcomx2euM": "temp \u00b7 Zeyadxsamy"}
-
-
 def load(sec):
     data = {}
     roots = []
-    for state_name, root_ids in sec["sources"]:
-        st = json.load(open(os.path.join(CRAWL, "%s.state.json" % state_name)))
+    tags = {}
+    for src in sec["sources"]:
+        st = json.load(open(os.path.join(CRAWL, "%s.state.json" % src["state"])))
         data.update(st["data"])
-        if root_ids is None:
-            roots += [k for k, v in st["data"].items() if v["depth"] == 0]
+        if src["roots"] is None:
+            rs = [k for k, v in st["data"].items() if v["depth"] == 0]
         else:
-            roots += root_ids
+            rs = list(src["roots"])
+        roots += rs
+        if src.get("tag"):
+            for r in rs:
+                tags[r] = src["tag"]
     folders, kids = {}, {}
     for fid, node in data.items():
         folders[fid] = {"n": node["name"]}
@@ -83,19 +86,19 @@ def load(sec):
     for r in roots:
         if r in folders:
             folders[r]["p"] = None
-    return folders, kids, roots
+    return folders, kids, roots, tags
 
 
 DATA = {"sections": []}
 for sec in SECS:
-    folders, kids, roots = load(sec)
+    folders, kids, roots, tags = load(sec)
     nf = sum(1 for e in sum(kids.values(), []) if e["f"])
     nfiles = sum(1 for e in sum(kids.values(), []) if not e["f"])
     DATA["sections"].append({
         "id": sec["id"], "no": sec["no"], "title": sec["title"], "brand": sec["brand"],
         "kicker": sec["kicker"], "blurb": sec["blurb"], "accent": sec["accent"],
         "account": sec["account"], "srcnote": sec["srcnote"],
-        "roots": roots, "folders": folders, "kids": kids, "tags": TAGS,
+        "roots": roots, "folders": folders, "kids": kids, "tags": tags,
         "counts": {"folders": nf, "files": nfiles},
     })
 
@@ -438,7 +441,7 @@ function renderSection(secId, folderId){
     return '<div class="fcard" data-folder="'+e.i+'" data-sec="'+sec.id+'">'
       +'<span class="ico" style="--c:'+TINT.folder+'">'+svg('folder')+'</span>'
       +'<span class="tx"><span class="nm">'+esc(e.n)+'</span>'
-      +'<span class="mt">'+(kids.length?kids.length+' items':'empty')+(e.d?' · '+day(e.d):'')+(sec.tags[e.i]?' · '+sec.tags[e.i]:'')+'</span>'
+      +'<span class="mt">'+(kids.length?(kids.length===1?'1 item':kids.length+' items'):'empty')+(e.d?' · '+day(e.d):'')+(sec.tags[e.i]?' · '+sec.tags[e.i]:'')+'</span>'
       +(hint?'<span class="hint">'+esc(hint)+'</span>':'')+'</span></div>';
   }).join('');
 
