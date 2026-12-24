@@ -566,6 +566,7 @@ function search(term){
   view.innerHTML='<div class="viewhead"><div class="crumbs"><a href="#/">Home</a><span class="sepc">/</span>Search</div>'
     +'<div class="vtitle"><h2>'+esc(term)+'</h2><span class="meta">'+hits.length+' results</span></div></div>'
     +'<div class="list">'+(rows||'<div class="hintpad">Nothing matched</div>')+'</div>';
+  document.querySelectorAll('nav a').forEach(function(a){ a.classList.remove('on'); });
   bindRows();
 }
 
