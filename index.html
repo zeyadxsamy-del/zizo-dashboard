@@ -606,7 +606,15 @@ function buildIndex(){
         if(e.f && !seen[e.i]){ seen[e.i]=1; walk(e.i, trail.concat([e.n])); }
       });
     }
-    (sec.roots||[]).forEach(function(r){ if(!seen[r]){ seen[r]=1; walk(r, []); } });
+    (sec.roots||[]).forEach(function(r){
+      if(seen[r]) return;
+      seen[r]=1;
+      if(sec.roots.length>1){
+        var rec={sec:sec.id, id:r, n:(sec.folders[r]||{}).n||'', m:'application/vnd.google-apps.folder', f:true, path:'', d:null, s:null};
+        REG[sec.id+'|'+r]=rec; SEARCH.push(rec);
+      }
+      walk(r, []);
+    });
   });
 }
 
