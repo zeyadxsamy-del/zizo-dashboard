@@ -905,7 +905,7 @@ function route(){
   if(parts[0]==='ozmo'){ markTab('ozmo'); renderOzmo(); return; }
   renderSection(parts[0], parts[1]||null);
 }
-window.addEventListener('hashchange',()=>{ if(!q.value) route(); });
+window.addEventListener('hashchange',()=>{ if(q.value){ q.value=''; } route(); });
 q.addEventListener('input',()=>{ if(MODE==='browse') search(q.value); });
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus();q.select();}
