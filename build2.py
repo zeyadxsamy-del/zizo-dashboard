@@ -805,7 +805,7 @@ function renderRecent(){
       +starBtn(f.sec,f.id)+'</div>';
   }).join('');
   view.innerHTML='<div class="viewhead"><div class="crumbs"><a href="#/">Home</a><span class="sepc">/</span>Recent</div>'
-    +'<div class="vtitle"><h2>Recent.</h2><span class="meta">'+list.length+' files</span></div></div>'
+    +'<div class="vtitle"><h2>Recent.</h2><span class="meta">'+list.length+(list.length===1?' file':' files')+'</span></div></div>'
     +'<div class="list">'+(rows||'<div class="hintpad">No recent files</div>')+'</div>';
   bindRows();
 }
