@@ -307,6 +307,42 @@ footer .right{margin-left:auto;font-family:'Geist Mono',monospace;font-size:11px
   .row .sz{width:56px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* v3: sidebar + bento */
+:root{--bg:#0E0B0F;--line:rgba(255,235,250,.1);--plum:#B887A8;--card:#0D0A0E;--maxw:1400px}
+body{background:radial-gradient(90% 70% at 70% 0%,#3A2A38,transparent 70%),var(--bg);background-attachment:fixed}
+.aura,.grain{display:none}
+header.top{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
+nav a.on{background:linear-gradient(90deg,rgba(184,135,168,.55),rgba(184,135,168,.08));border-color:transparent}
+.greet{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:26px 0 18px}
+.greet h1{font-size:30px;font-weight:500}.greet p{margin:0;color:var(--muted);font-size:13px}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;min-width:0}
+.card h2{margin:0 0 14px;font-size:15px;font-weight:500}
+.total{grid-column:span 4;background:radial-gradient(100% 120% at 85% 0%,#5A3F53,transparent 65%),var(--card)}
+.total b{display:block;font-size:56px;font-weight:600;letter-spacing:-.04em;line-height:1.1}
+.total span{color:var(--muted);font-size:13px}
+.list8{grid-column:span 8;grid-row:span 2}
+.sp{grid-column:span 4;display:flex;flex-direction:column;gap:8px}
+.sp a{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);text-decoration:none}
+.sp a:hover{border-color:var(--plum)}
+.sp i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.sp small{margin-left:auto;color:var(--muted)}
+.pills{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.pills button{font:inherit;font-size:12.5px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;padding:6px 15px;cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#160E14}
+.chart{grid-column:1/-1}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:11px;color:var(--muted)}
+.bars i{width:100%;max-width:46px;border-radius:8px 8px 3px 3px;background:linear-gradient(var(--plum),rgba(184,135,168,.15))}
+@media(min-width:981px){
+ .shell{max-width:var(--maxw);padding-left:262px}
+ header.top{position:fixed;left:16px;top:16px;bottom:16px;width:220px;margin:0;padding:20px 14px;flex-direction:column;align-items:stretch;gap:26px;border:1px solid var(--line);border-radius:22px}
+ nav{flex-direction:column;margin:0}nav a{padding:11px 14px;border-radius:12px}
+ .searchwrap{position:fixed;top:24px;right:26px;width:270px}
+ .greet{padding-right:290px;min-height:40px}.viewhead{padding-top:80px}
+}
+@media(max-width:980px){.bento>*{grid-column:1/-1;grid-row:auto}}
 """
 
 JS = r"""
@@ -378,47 +414,31 @@ function countOf(sec, folderId){
 /* ---------- home ---------- */
 function renderHome(){
   current={sec:null,folder:null};
-  const totalF = DATA.sections.reduce((a,s)=>a+s.counts.folders,0);
-  const totalN = DATA.sections.reduce((a,s)=>a+s.counts.files,0);
-  const recent=[];
-  DATA.sections.forEach(s=>{
-    Object.keys(s.kids).forEach(fid=>{
-      s.kids[fid].forEach(e=>{ if(!e.f && e.d) recent.push({e:e,s:s}); });
-    });
-  });
-  recent.sort((a,b)=> (b.e.d||'').localeCompare(a.e.d||''));
-  const rec = recent.slice(0,8).map(r=>{
-    const k=kind(r.e.m);
-    return '<div class="row" data-open="'+r.e.i+'" data-sec="'+r.s.id+'" data-name="'+esc(r.e.n)+'" data-mime="'+esc(r.e.m)+'">'
-      +'<span class="ico" style="--c:'+TINT[k]+'">'+svg(k)+'</span>'
-      +'<span class="nm">'+esc(r.e.n)+'</span>'
-      +'<span class="mt">'+r.s.title+'</span>'
-      +'<span class="sz">'+bytes(r.e.s)+'</span>'
-      +'<span class="op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span></div>';
-  }).join('');
-
-  const spaces = DATA.sections.map(s=>{
-    const seen=new Set(); const names = rootEntries(s).filter(e=>e.f).map(e=>e.n).filter(n=>{if(seen.has(n))return false;seen.add(n);return true;}).slice(0,5).join(' · ');
-    return '<a class="space" href="#/'+s.id+'" style="--c:'+s.accent+'">'
-      +'<span class="top"><span class="dot"></span><span class="no">'+s.no+'</span><span class="acctpill">'+esc(s.account)+'</span></span>'
-      +'<h3>'+s.title+'<span>.</span></h3>'
-      +'<p class="sub">'+s.brand+'</p>'
-      +'<p class="names">'+esc(names)+'</p>'
-      +'<span class="foot">'+s.counts.folders+' folders · '+s.counts.files+' files'
-      +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>';
-  }).join('');
-
-  view.innerHTML =
-   '<section class="hero"><div class="kicker"><span class="pulse"></span><span id="today"></span></div>'
-   +'<h1>Everything,<br>in <em>one place</em>.</h1>'
-   +'<p class="lede">Work, study and code. Pick a space, open any folder, preview any file — without leaving the page.</p>'
-   +'<div class="stats"><div class="stat"><b>3</b><span>spaces</span></div>'
-   +'<div class="stat"><b>'+totalF+'</b><span>folders</span></div>'
-   +'<div class="stat"><b>'+totalN+'</b><span>files</span></div>'
-   +'<div class="stat"><b id="clock">—</b><span>Cairo time</span></div></div></section>'
-   +'<div class="spaces">'+spaces+'</div>'
-   +'<section class="recents"><div class="h2row"><h2>Recently touched</h2></div><div class="recgrid">'+rec+'</div></section>';
-  tick(); bindRows();
+  const all=[];
+  DATA.sections.forEach(s=>Object.values(s.kids).forEach(l=>l.forEach(e=>{if(!e.f&&e.d)all.push({e:e,s:s});})));
+  all.sort((a,b)=>b.e.d.localeCompare(a.e.d));
+  const files=DATA.sections.reduce((a,s)=>a+s.counts.files,0), folders=DATA.sections.reduce((a,s)=>a+s.counts.folders,0);
+  const months=[];
+  const last=all.length?new Date(all[0].e.d):new Date();
+  for(let i=11;i>=0;i--){const d=new Date(last.getFullYear(),last.getMonth()-i,1);
+    months.push({k:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),l:d.toLocaleDateString('en-GB',{month:'short'}),n:0});}
+  all.forEach(r=>{const m=months.find(x=>r.e.d.startsWith(x.k));if(m)m.n++;});
+  const max=Math.max(1,...months.map(m=>m.n));
+  view.innerHTML='<div class="greet"><h1>Welcome, Zeyad</h1><p><span id="today"></span>, <span id="clock"></span></p></div><div class="bento">'
+   +'<section class="card total"><h2>Total files</h2><b>'+files+'</b><span>in '+folders+' folders</span></section>'
+   +'<section class="card list8"><h2>Recently touched</h2><div class="pills">'
+   +[['','All']].concat(DATA.sections.map(s=>[s.id,s.title])).map((p,i)=>'<button data-f="'+p[0]+'" aria-pressed="'+!i+'">'+p[1]+'</button>').join('')
+   +'</div><div id="rec"></div></section>'
+   +'<section class="card sp"><h2>Spaces</h2>'+DATA.sections.map(s=>'<a href="#/'+s.id+'" style="--c:'+s.accent+'"><i></i>'+s.title+'<small>'+s.counts.files+' files</small></a>').join('')+'</section>'
+   +'<section class="card chart"><h2>Files by last change, past 12 months</h2><div class="bars">'
+   +months.map(m=>'<div title="'+m.n+' files">'+(m.n||'')+'<i style="height:'+(m.n/max*75)+'%"></i>'+m.l+'</div>').join('')+'</div></section></div>';
+  const show=f=>{
+    document.getElementById('rec').innerHTML=all.filter(r=>!f||r.s.id===f).slice(0,7).map(r=>{const k=kind(r.e.m);
+      return '<div class="row" data-open="'+r.e.i+'" data-sec="'+r.s.id+'" data-name="'+esc(r.e.n)+'" data-mime="'+esc(r.e.m)+'"><span class="ico" style="--c:'+TINT[k]+'">'+svg(k)+'</span><span class="nm">'+esc(r.e.n)+'</span><span class="mt">'+day(r.e.d)+'</span><span class="sz">'+bytes(r.e.s)+'</span></div>';}).join('');
+    bindRows();};
+  view.querySelectorAll('.pills button').forEach(b=>b.onclick=()=>{view.querySelectorAll('.pills button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(b.dataset.f);});
+  show(''); tick();
+  document.querySelector('nav a[data-sec=""]').classList.add('on');
 }
 
 /* ---------- browse ---------- */
@@ -598,6 +618,7 @@ __CSS__
       <span><b>Zeyad Samy</b><span>Dashboard</span></span>
     </a>
     <nav>
+      <a href="#/" data-sec="">Dashboard</a>
       <a href="#/work" data-sec="work">Work</a>
       <a href="#/study" data-sec="study">Study</a>
       <a href="#/code" data-sec="code">Code</a>
