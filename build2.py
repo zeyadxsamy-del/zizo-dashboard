@@ -364,6 +364,8 @@ nav a.on{background:linear-gradient(90deg,rgba(184,135,168,.55),rgba(184,135,168
  body.side-collapsed nav a span{display:none!important}
 }
 @media(max-width:980px){.bento>*{grid-column:1/-1;grid-row:auto}}
+@media(max-width:980px){.collapse{display:none!important}}
+@media(max-width:720px){nav{flex-wrap:nowrap;width:100%;gap:2px;justify-content:space-between;margin-left:0}nav a{padding:8px 8px;font-size:12px;gap:7px}}
 """
 
 JS = r"""
@@ -482,7 +484,7 @@ function renderSection(secId, folderId){
     return '<div class="fcard" data-folder="'+e.i+'" data-sec="'+sec.id+'">'
       +'<span class="ico" style="--c:'+TINT.folder+'">'+svg('folder')+'</span>'
       +'<span class="tx"><span class="nm">'+esc(e.n)+'</span>'
-      +'<span class="mt">'+(kids.length?(kids.length===1?'1 item':kids.length+' items'):'empty')+(e.d?' · '+day(e.d):'')+(sec.tags[e.i]?' · '+sec.tags[e.i]:'')+'</span>'
+      +'<span class="mt">'+(kids.length?(kids.length===1?'1 item':kids.length+' items'):'0 items')+(e.d?' · '+day(e.d):'')+'</span>'
       +(hint?'<span class="hint">'+esc(hint)+'</span>':'')+'</span></div>';
   }).join('');
 
@@ -498,18 +500,13 @@ function renderSection(secId, folderId){
 
   view.innerHTML =
     '<div class="viewhead" style="--accent:'+sec.accent+'"><div class="crumbs">'+crumbHtml+'</div>'
-    +'<p class="eyebrow"><span class="snum">'+sec.no+'</span><span class="sepc">/</span>'+esc(sec.brand)
-    +'<span class="sepc">/</span>'+esc(sec.kicker)+'</p>'
     +'<div class="vtitle"><h2>'+esc(title)+'</h2>'
     +'<span class="meta">'+(folderId?countOf(sec,folderId):(sec.counts.folders+' folders · '+sec.counts.files+' files'))+'</span>'
     +'<span class="acts"><a class="btn" href="'+driveUrl+'" target="_blank" rel="noopener">Open in Drive'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a></span></div></div>'
     +'<div class="list">'
-    +'<p class="acct"><span class="g"></span>Account <b>'+esc(sec.account)+'</b>'
-    +'<span class="src">· '+esc(sec.srcnote)+'</span></p>'
     +(folders.length?'<div class="lhead">Folders <span class="rule"></span><span>'+folders.length+'</span></div><div class="fgrid">'+fcards+'</div>':'')
     +(files.length?'<div class="lhead">Files <span class="rule"></span><span>'+files.length+'</span></div>'+rows:'')
-    +(!folders.length&&!files.length?'<div class="empty">This folder is empty.</div>':'')
     +'</div>';
   bindRows();
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.sec===sec.id));
@@ -564,7 +561,7 @@ function search(term){
   }).join('');
   view.innerHTML='<div class="viewhead"><div class="crumbs"><a href="#/">Home</a><span class="sepc">/</span>Search</div>'
     +'<div class="vtitle"><h2>'+esc(term)+'</h2><span class="meta">'+hits.length+' results</span></div></div>'
-    +'<div class="list">'+(rows||'<div class="empty">Nothing found.</div>')+'</div>';
+    +'<div class="list">'+(rows||'')+'</div>';
   view.querySelectorAll('.row[data-open]').forEach(el=>el.onclick=()=>openViewer(el.dataset.open,el.dataset.name,el.dataset.mime,el.dataset.sec));
   view.querySelectorAll('.row[data-folder]').forEach(el=>el.onclick=()=>{location.hash='#/'+el.dataset.sec+'/'+el.dataset.folder;});
 }
@@ -644,7 +641,7 @@ __CSS__
     <div class="brandrow">
       <a class="brand" href="#/">
         <img class="avatar" src="assets/zeyad.jpg" alt="Zeyad" width="36" height="36" loading="eager">
-        <span><b>Zeyad Samy</b><span>Dashboard</span></span>
+        <span><b>Zeyad Samy</b></span>
       </a>
       <button class="collapse" id="collapse" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
@@ -663,7 +660,6 @@ __CSS__
     </div>
   </header>
   <main id="view"></main>
-  <footer><span>Built for Zeyad · Work, study &amp; code</span><span class="right">Snapshot · 24 Dec 2026</span></footer>
 </div>
 
 <div class="ov" id="ov">
