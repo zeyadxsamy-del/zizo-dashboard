@@ -765,6 +765,19 @@ function ozWaitEl(txt){
   el.textContent=txt; log.scrollTop=log.scrollHeight; return el;
 }
 function ozDropWait(){ var log=document.getElementById('ozlog'); if(!log) return; var el=log.querySelector('.ozwait'); if(el) el.remove(); }
+function ozUrlsFrom(txt){
+  var urls=[];
+  String(txt||'').split('\n').forEach(function(line){
+    line=line.trim(); if(!line) return;
+    try{
+      var o=JSON.parse(line);
+      var m=String((o && o.message) || '').match(/https?:\/\/[^\s"']+/i);
+      if(m) urls.push(m[0]);
+    }catch(e){}
+  });
+  urls=urls.filter(function(u,k){ return urls.indexOf(u)===k; });
+  return urls.reverse();
+}
 function ozCandidates(){
   return fetch('config.json?t='+Date.now(), {cache:'no-store'})
     .then(function(r){ return r.json(); })
@@ -772,27 +785,21 @@ function ozCandidates(){
     .then(function(cfg){
       cfg=cfg||{};
       var askPath=cfg.ozmoAskPath || '/public/ask';
-      var topic=cfg.ozmoNtfyTopic || 'ozmo-zeyad-2f7c1a9b';
+      var topics=cfg.ozmoNtfyTopics || (cfg.ozmoNtfyTopic ? [cfg.ozmoNtfyTopic] : ['ozmo-zeyad-2f7c1a9b']);
       var cached=LS.get(K_OZBASE,'') || cfg.ozmoApiBase || '';
-      return fetch('https://ntfy.sh/'+encodeURIComponent(topic)+'/json?poll=1&since=30m', {cache:'no-store'})
-        .then(function(r){ return r.text(); })
-        .catch(function(){ return ''; })
-        .then(function(txt){
-          var urls=[];
-          String(txt||'').split('\n').forEach(function(line){
-            line=line.trim(); if(!line) return;
-            try{
-              var o=JSON.parse(line);
-              var m=String((o && o.message) || '').match(/https?:\/\/[^\s"']+/i);
-              if(m) urls.push(m[0]);
-            }catch(e){}
-          });
-          urls=urls.filter(function(u,k){ return urls.indexOf(u)===k; });
-          urls.reverse();
-          var list=urls.slice(0,3);
-          if(cached && list.indexOf(cached)===-1) list.push(cached);
-          return {urls:list, askPath:askPath, cached:cached};
+      return Promise.all(topics.map(function(t){
+        return fetch('https://ntfy.sh/'+encodeURIComponent(t)+'/json?poll=1&since=30m', {cache:'no-store'})
+          .then(function(r){ return r.text(); })
+          .catch(function(){ return ''; })
+          .then(function(txt){ return ozUrlsFrom(txt); });
+      })).then(function(lists){
+        var urls=[];
+        lists.forEach(function(list){
+          list.slice(0,3).forEach(function(u){ if(urls.indexOf(u)===-1) urls.push(u); });
         });
+        if(cached && urls.indexOf(cached)===-1) urls.push(cached);
+        return {urls:urls, askPath:askPath, cached:cached, topics:topics};
+      });
     });
 }
 function ozPost(base, askPath, text){

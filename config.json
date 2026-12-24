@@ -1,4 +1,5 @@
 {
-  "ozmoNtfyTopic": "ozmo-zeyad-2f7c1a9b",
-  "ozmoApiBase": "https://firewire-ruled-specifies-looking.trycloudflare.com"
+  "ozmoNtfyTopics": ["ozmo-zeyad-2f7c1a9b", "ozmo-zeyad-api-b-2f7c1a9b"],
+  "ozmoAskPath": "/public/ask",
+  "ozmoApiBase": "https://warned-porcelain-likewise-abraham.trycloudflare.com"
 }
