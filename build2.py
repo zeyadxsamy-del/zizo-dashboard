@@ -887,7 +887,7 @@ function ozSend(text){
       })
       .catch(function(err){
         if(wait) wait.remove();
-        ozAppend({r:'e', t:'Ozmo is busy right now, try again in a bit.', ts:Date.now()});
+        ozAppend({r:'e', t:'Ozmo isn\'t available right now.', ts:Date.now()});
       });
   });
 }
