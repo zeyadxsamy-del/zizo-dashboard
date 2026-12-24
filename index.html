@@ -282,6 +282,17 @@ nav a.on{background:linear-gradient(90deg,rgba(184,135,168,.55),rgba(184,135,168
 .chatbar input:focus{border-color:var(--plum)}
 .chatcfg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#8B8F9A}
 .chatcfg input{flex:1;max-width:300px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font:inherit;font-size:12.5px;outline:none}
+.bub a.lnk{color:#E7BFD6;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.bub .cards{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dcard{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.035);max-width:100%}
+.dcard .dico{flex:0 0 28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#FFB47A;background:rgba(255,180,122,.12)}
+.dcard .dico svg{width:15px;height:15px}
+.dcard .dtx{min-width:0;display:flex;flex-direction:column;line-height:1.35;flex:1}
+.dcard .dtx b{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcard .dtx small{font-size:10.5px;color:#7E828C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcard .dacts{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
+.dcard .btn{font-size:11.5px;padding:6px 10px}
+@media(max-width:720px){.dcard{flex-wrap:wrap}.dcard .dacts{margin-left:0;width:100%}}
 @media(max-width:720px){nav a span{display:none}nav a{justify-content:center;padding:10px 8px}}
 
 </style>
@@ -849,9 +860,83 @@ function ozDiscover(cb, attempt){
 }
 function ozHist(){ return LS.get(K_OZ,[]); }
 function ozSave(list){ LS.set(K_OZ, list.slice(-60)); }
-function bubHtml(m){
-  var cls = m.r==='u' ? 'u' : (m.r==='e' ? 'e' : 'a');
-  return '<div class="bub '+cls+'">'+esc(m.t)+'</div>';
+var OZIDX=null, OZIDXP=null;
+function ozEnsureIndex(){
+  if(OZIDXP) return OZIDXP;
+  OZIDXP=fetch('files-index.json?t='+Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      var map={};
+      ((j && j.files) || []).forEach(function(f){ map[f.id]={name:f.name, path:f.path, link:f.link}; });
+      OZIDX=map; return map;
+    })
+    .catch(function(){ OZIDX={}; return OZIDX; });
+  return OZIDXP;
+}
+function ozDriveInfo(url){
+  var m=url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/)
+      || url.match(/drive\.google\.com\/open\?[^ ]*\bid=([A-Za-z0-9_-]{10,})/)
+      || url.match(/drive\.google\.com\/[^ ]*[?&]id=([A-Za-z0-9_-]{10,})/);
+  if(m) return {kind:'file', id:m[1], url:url};
+  var f=url.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,})/);
+  if(f) return {kind:'folder', id:f[1], url:url};
+  return null;
+}
+function ozDriveCard(info){
+  var el=document.createElement('div');
+  el.className='dcard';
+  var icon=info.kind==='folder' ? 'folder' : 'file';
+  el.innerHTML='<span class="dico">'+svg(icon)+'</span>'
+    +'<span class="dtx"><b data-did="'+esc(info.id)+'">'+(info.kind==='folder'?'Drive folder':'Drive file')+'</b><small></small></span>'
+    +'<span class="dacts"><a class="btn ghost" href="'+esc(info.url)+'" target="_blank" rel="noopener">افتح في درايف</a>'
+    +'<button class="btn ghost" type="button" data-cpurl="'+esc(info.url)+'">Copy link</button></span>';
+  return el;
+}
+function ozBindCopy(scope){
+  scope.querySelectorAll('[data-cpurl]').forEach(function(b){
+    b.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); copyText(b.getAttribute('data-cpurl'),'Link copied'); };
+  });
+}
+function ozFillNames(scope){
+  if(!OZIDX) return;
+  (scope||document).querySelectorAll('[data-did]').forEach(function(b){
+    var e=OZIDX[b.getAttribute('data-did')];
+    if(!e) return;
+    b.textContent=e.name;
+    var small=b.parentNode.querySelector('small');
+    if(small && e.path) small.textContent=e.path;
+  });
+}
+function ozRenderBody(el, text){
+  var re=/(https?:\/\/[^\s<>"']+)/g;
+  var parts=String(text||'').split(re);
+  var cards=[];
+  for(var i=0;i<parts.length;i++){
+    var part=parts[i];
+    if(!part) continue;
+    if(i%2===0){ el.appendChild(document.createTextNode(part)); continue; }
+    var info=ozDriveInfo(part);
+    if(info){ cards.push(info); }
+    else {
+      var a=document.createElement('a');
+      a.className='lnk'; a.href=part; a.target='_blank'; a.rel='noopener'; a.textContent=part;
+      el.appendChild(a);
+    }
+  }
+  if(cards.length){
+    var wrap=document.createElement('div');
+    wrap.className='cards';
+    cards.forEach(function(c){ wrap.appendChild(ozDriveCard(c)); });
+    el.appendChild(wrap);
+    ozEnsureIndex().then(function(){ ozFillNames(wrap); });
+  }
+}
+function ozBubbleEl(m){
+  var d=document.createElement('div');
+  d.className='bub '+(m.r==='u'?'u':(m.r==='e'?'e':'a'));
+  if(m.r==='u') d.textContent=m.t;
+  else { ozRenderBody(d, m.t); ozBindCopy(d); }
+  return d;
 }
 function renderOzmo(){
   current={sec:null, folder:null};
@@ -859,10 +944,11 @@ function renderOzmo(){
   view.innerHTML='<div class="viewhead"><div class="crumbs"><a href="#/">Home</a><span class="sepc">/</span>Ozmo</div>'
     +'<div class="vtitle"><h2>Ozmo.</h2><span class="meta" id="ozstate" dir="auto">بيدور على السيرفر…</span>'
     +'<span class="acts"><button class="btn ghost" id="ozclear" type="button">Clear chat</button></span></div></div>'
-    +'<div class="chat"><div class="chatlog" id="ozlog">'+hist.map(bubHtml).join('')+'</div>'
+    +'<div class="chat"><div class="chatlog" id="ozlog"></div>'
     +'<form class="chatbar" id="ozform"><input id="ozin" placeholder="Ask Ozmo" autocomplete="off" spellcheck="false" aria-label="Message Ozmo"><button class="btn ghost" type="submit">Send</button></form>'
     +'<div class="chatcfg" id="ozcfg"></div></div>';
   var log=document.getElementById('ozlog');
+  hist.forEach(function(m){ log.appendChild(ozBubbleEl(m)); });
   log.scrollTop=log.scrollHeight;
   ozDiscover(function(){});
   var clr=document.getElementById('ozclear');
@@ -874,8 +960,8 @@ function ozAppend(m){
   var list=ozHist(); list.push(m); ozSave(list);
   var log=document.getElementById('ozlog');
   if(!log) return;
-  var d=document.createElement('div'); d.className='bub '+(m.r==='u'?'u':(m.r==='e'?'e':'a')); d.textContent=m.t;
-  log.appendChild(d); log.scrollTop=log.scrollHeight;
+  log.appendChild(ozBubbleEl(m));
+  log.scrollTop=log.scrollHeight;
 }
 function ozSend(text){
   ozAppend({r:'u', t:text, ts:Date.now()});
