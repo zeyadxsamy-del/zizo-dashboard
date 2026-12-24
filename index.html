@@ -747,42 +747,80 @@ function renderRecent(){
 var OZCFG=null;
 var K_OZBASE='zeyad-ozmo-base';
 function ozSetState(txt){ var el=document.getElementById('ozstate'); if(el) el.textContent=txt; }
-function ozPickUrl(text){
-  var lines=String(text||'').split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
-  for(var i=lines.length-1;i>=0;i--){
-    var msg='';
-    try{ var o=JSON.parse(lines[i]); msg=(o && o.message) || ''; }catch(e){ continue; }
-    var m=String(msg).match(/https?:\/\/[^\s"']+/i);
-    if(m) return m[0];
-  }
-  return '';
+function ozWaitEl(txt){
+  var log=document.getElementById('ozlog'); if(!log) return null;
+  var el=log.querySelector('.ozwait');
+  if(!el){ el=document.createElement('div'); el.className='bub a ozwait'; log.appendChild(el); }
+  el.textContent=txt; log.scrollTop=log.scrollHeight; return el;
 }
-function ozDiscover(cb){
-  ozSetState('looking for the server');
-  fetch('config.json?t='+Date.now(), {cache:'no-store'})
+function ozDropWait(){ var log=document.getElementById('ozlog'); if(!log) return; var el=log.querySelector('.ozwait'); if(el) el.remove(); }
+function ozCandidates(){
+  return fetch('config.json?t='+Date.now(), {cache:'no-store'})
     .then(function(r){ return r.json(); })
     .catch(function(){ return {}; })
     .then(function(cfg){
       cfg=cfg||{};
       var askPath=cfg.ozmoAskPath || '/public/ask';
-      var cached=LS.get(K_OZBASE,'') || cfg.ozmoApiBase || '';
       var topic=cfg.ozmoNtfyTopic || 'ozmo-zeyad-2f7c1a9b';
-      var url='https://ntfy.sh/'+encodeURIComponent(topic)+'/json?poll=1&since=10m';
-      return fetch(url, {cache:'no-store'})
+      var cached=LS.get(K_OZBASE,'') || cfg.ozmoApiBase || '';
+      return fetch('https://ntfy.sh/'+encodeURIComponent(topic)+'/json?poll=1&since=30m', {cache:'no-store'})
         .then(function(r){ return r.text(); })
+        .catch(function(){ return ''; })
         .then(function(txt){
-          var found=ozPickUrl(txt);
-          if(!found) throw new Error('no url');
-          return {baseUrl:found, askPath:askPath, source:'ntfy'};
-        })
-        .catch(function(){ return {baseUrl:cached, askPath:askPath, source:cached?'cache':''}; });
-    })
-    .then(function(res){
-      OZCFG=res;
-      if(res.baseUrl) LS.set(K_OZBASE, res.baseUrl);
-      ozSetState(res.baseUrl ? 'connected' : 'offline');
-      cb(res);
+          var urls=[];
+          String(txt||'').split('\n').forEach(function(line){
+            line=line.trim(); if(!line) return;
+            try{
+              var o=JSON.parse(line);
+              var m=String((o && o.message) || '').match(/https?:\/\/[^\s"']+/i);
+              if(m) urls.push(m[0]);
+            }catch(e){}
+          });
+          urls=urls.filter(function(u,k){ return urls.indexOf(u)===k; });
+          urls.reverse();
+          var list=urls.slice(0,3);
+          if(cached && list.indexOf(cached)===-1) list.push(cached);
+          return {urls:list, askPath:askPath, cached:cached};
+        });
     });
+}
+function ozPost(base, askPath, text){
+  var ctrl=(typeof AbortController!=='undefined') ? new AbortController() : null;
+  var timer=setTimeout(function(){ if(ctrl) ctrl.abort(); }, 12000);
+  var opts={method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({question:text})};
+  if(ctrl) opts.signal=ctrl.signal;
+  return fetch(String(base).replace(/\/+$/,'')+(askPath||'/public/ask'), opts)
+    .then(function(r){
+      clearTimeout(timer);
+      if(!r.ok) throw new Error('http '+r.status);
+      return r.text();
+    })
+    .then(function(txt){ clearTimeout(timer); return txt; }, function(e){ clearTimeout(timer); throw e; });
+}
+function ozAnswer(txt){
+  var out=txt, parsed=null;
+  try{ parsed=JSON.parse(txt); }catch(e){}
+  if(parsed && typeof parsed==='object'){
+    out = parsed.answer || parsed.response || parsed.text || parsed.reply || parsed.output || parsed.message || txt;
+    if(typeof out!=='string') out=JSON.stringify(out);
+  }
+  return out;
+}
+function ozTryList(list, k, text){
+  if(k>=list.length) return Promise.reject(new Error('all failed'));
+  return ozPost(list[k], OZCFG && OZCFG.askPath, text)
+    .then(function(txt){ return {text:ozAnswer(txt), base:list[k]}; })
+    .catch(function(){ return ozTryList(list, k+1, text); });
+}
+function ozDiscover(cb){
+  ozSetState('looking for the server');
+  ozCandidates().then(function(res){
+    OZCFG=res;
+    if(res.cached) ozSetState('ready');
+    else if(res.urls.length){ ozSetState('ready'); LS.set(K_OZBASE, res.urls[0]); }
+    else ozSetState('offline');
+    cb(res);
+  });
 }
 function ozHist(){ return LS.get(K_OZ,[]); }
 function ozSave(list){ LS.set(K_OZ, list.slice(-60)); }
@@ -794,18 +832,14 @@ function renderOzmo(){
   current={sec:null, folder:null};
   var hist=ozHist();
   view.innerHTML='<div class="viewhead"><div class="crumbs"><a href="#/">Home</a><span class="sepc">/</span>Ozmo</div>'
-    +'<div class="vtitle"><h2>Ozmo.</h2><span class="meta" id="ozstate"></span>'
+    +'<div class="vtitle"><h2>Ozmo.</h2><span class="meta" id="ozstate">looking for the server</span>'
     +'<span class="acts"><button class="btn ghost" id="ozclear" type="button">Clear chat</button></span></div></div>'
     +'<div class="chat"><div class="chatlog" id="ozlog">'+hist.map(bubHtml).join('')+'</div>'
     +'<form class="chatbar" id="ozform"><input id="ozin" placeholder="Ask Ozmo" autocomplete="off" spellcheck="false" aria-label="Message Ozmo"><button class="btn ghost" type="submit">Send</button></form>'
     +'<div class="chatcfg" id="ozcfg"></div></div>';
   var log=document.getElementById('ozlog');
   log.scrollTop=log.scrollHeight;
-  var stateEl=document.getElementById('ozstate');
-  var cfgEl=document.getElementById('ozcfg');
-  ozDiscover(function(cfg){
-    if(cfgEl) cfgEl.innerHTML = (cfg && cfg.baseUrl) ? '' : '<span>Ozmo isn\'t available right now.</span>';
-  });
+  ozDiscover(function(){});
   var clr=document.getElementById('ozclear');
   if(clr) clr.onclick=function(){ ozSave([]); renderOzmo(); };
   var form=document.getElementById('ozform');
@@ -820,35 +854,31 @@ function ozAppend(m){
 }
 function ozSend(text){
   ozAppend({r:'u', t:text, ts:Date.now()});
-  var log=document.getElementById('ozlog');
-  var wait=document.createElement('div'); wait.className='bub a'; wait.textContent='…';
-  if(log){ log.appendChild(wait); log.scrollTop=log.scrollHeight; }
-  ozDiscover(function(cfg){
-    if(!cfg || !cfg.baseUrl){
-      if(wait) wait.remove();
-      ozAppend({r:'e', t:'Ozmo is busy right now, try again in a bit.', ts:Date.now()});
-      return;
-    }
-    var body={question:text};
-    var headers={'content-type':'application/json'};
-    var url=String(cfg.baseUrl).replace(/\/+$/,'')+(cfg.askPath||'/public/ask');
-    fetch(url, {method:'POST', headers:headers, body:JSON.stringify(body)})
-      .then(function(r){ return r.text().then(function(t){ return {ok:r.ok, status:r.status, body:t}; }); })
-      .then(function(res){
-        var out=res.body, parsed=null;
-        try{ parsed=JSON.parse(res.body); }catch(e){}
-        if(parsed && typeof parsed==='object'){
-          out = parsed.answer || parsed.response || parsed.text || parsed.reply || parsed.output || parsed.message || res.body;
-          if(typeof out!=='string') out=JSON.stringify(out);
-        }
-        if(wait) wait.remove();
-        ozAppend({r: res.ok ? 'a' : 'e', t: res.ok ? (out||'(empty reply)') : 'Ozmo is busy right now, try again in a bit.', ts:Date.now()});
-      })
-      .catch(function(err){
-        if(wait) wait.remove();
+  var attempt=0, MAX=6;
+  function round(){
+    attempt++;
+    if(attempt===1){ ozSetState('looking for the server'); ozWaitEl('looking for the server…'); }
+    else { ozSetState('server is restarting'); ozWaitEl('server is restarting… retry '+attempt+' of '+MAX); }
+    ozCandidates().then(function(res){
+      OZCFG=res;
+      if(!res.urls.length) throw new Error('no candidates');
+      return ozTryList(res.urls, 0, text);
+    }).then(function(out){
+      LS.set(K_OZBASE, out.base);
+      OZCFG.baseUrl=out.base;
+      ozSetState('connected');
+      ozDropWait();
+      ozAppend({r:'a', t: out.text || '(empty reply)', ts:Date.now()});
+    }).catch(function(){
+      if(attempt<MAX){ setTimeout(round, 4000); }
+      else {
+        ozSetState('offline');
+        ozDropWait();
         ozAppend({r:'e', t:'Ozmo isn\'t available right now.', ts:Date.now()});
-      });
-  });
+      }
+    });
+  }
+  round();
 }
 buildIndex();
 
