@@ -684,11 +684,11 @@ function csvFor(secId, folderId){
     addFiles(sec.kids[folderId]||[], crumbs(sec,folderId).map(function(c){ return c.name; }).join(' / '));
   } else {
     var seen={};
-    (function walk(fid, path){
+    var walk=function(fid, path){
       var list=sec.kids[fid]||[];
       addFiles(list, path);
       list.forEach(function(e){ if(e.f && !seen[e.i]){ seen[e.i]=1; walk(e.i, (path?path+' / ':'')+e.n); } });
-    });
+    };
     (sec.roots||[]).forEach(function(r){ if(!seen[r]){ seen[r]=1; walk(r, ''); } });
   }
   var head=['Name','Type','Modified','Size','Folder','Drive link'];
