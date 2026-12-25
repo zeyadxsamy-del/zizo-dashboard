@@ -1041,52 +1041,52 @@ setInterval(tick,20000);
 if(MODE==='links'){ renderLinks(); } else { route(); }
 
 </script>
-<!-- ===== Ozmo Vault — قسم الخزنة جوّه الداشبورد ===== -->
+<!-- ===== Ozmo Vault — a section of Zeyad's dashboard ===== -->
 <style>
-  #vault-section{max-width:820px;margin:0 auto;padding:6px 2px 40px}
-  #vault-section .vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}
-  #vault-section h1{font-size:26px;margin:0;letter-spacing:-.02em}
+  #vault-section{max-width:860px;margin:34px auto 60px;padding:0 2px;direction:ltr;text-align:left}
+  #vault-section .vhead{margin:0 0 18px}
+  #vault-section h1{font-size:24px;margin:0;letter-spacing:-.02em;font-weight:600}
   #vault-section .vsub{color:#8A8F98;font-size:13px;margin:6px 0 0}
-  #vault-section .vcard{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;margin-bottom:14px;backdrop-filter:blur(8px)}
-  #vault-section label{display:block;font-size:12px;color:#8A8F98;margin:0 0 6px}
-  #vault-section input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);color:inherit;border-radius:12px;padding:11px 12px;margin-bottom:10px;font-size:15px;font-family:inherit}
+  #vault-section .vcard{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;margin-bottom:14px}
+  #vault-section label{display:block;font-size:12px;color:#8A8F98;margin:0 0 8px;letter-spacing:.02em}
+  #vault-section input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);color:inherit;border-radius:12px;padding:11px 12px;margin-bottom:10px;font-size:14px;font-family:inherit;direction:ltr}
   #vault-section input:focus{outline:none;border-color:rgba(255,180,122,.6)}
   #vault-section button{background:#F5F6F8;color:#0A0B10;border:0;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
   #vault-section button.ghost{background:rgba(255,255,255,.07);color:inherit;font-weight:500}
   #vault-section .vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
   #vault-section .vrow:last-child{border-bottom:0}
-  #vault-section .vsite{font-weight:600;font-size:15px}
+  #vault-section .vsite{font-weight:600;font-size:14px}
   #vault-section .vuser{color:#8A8F98;font-size:12px;margin-top:2px}
-  #vault-section .vpw{font-family:ui-monospace,Menlo,monospace;background:rgba(0,0,0,.45);border-radius:10px;padding:9px 11px;display:inline-block;margin:6px 0 10px;word-break:break-all;font-size:14px}
+  #vault-section .vpw{font-family:ui-monospace,Menlo,monospace;background:rgba(0,0,0,.45);border-radius:10px;padding:9px 11px;display:inline-block;margin:6px 0 10px;word-break:break-all;font-size:13px}
   #vault-section .verr{color:#FF6B6B;font-size:13px;min-height:16px}
-  #vault-section .vempty{color:#8A8F98;font-size:14px}
+  #vault-section .vempty{color:#8A8F98;font-size:13px}
 </style>
-<section id="vault-section" dir="rtl">
-  <div class="vhead"><div>
-    <h1>الخزنة</h1>
-    <p class="vsub">باسورداتك مشفّرة على سيرفر أوزمو — مش على الموقع.</p>
-  </div></div>
+<section id="vault-section" dir="ltr">
+  <div class="vhead">
+    <h1>Vault</h1>
+    <p class="vsub">Passwords are encrypted on Ozmo's server, not on this site.</p>
+  </div>
 
   <div class="vcard" id="vault-gate" hidden>
-    <label>مفتاح أوزمو (مرة واحدة على الجهاز ده)</label>
-    <input id="vault-key" placeholder="الصق مفتاح أوزمو" autocomplete="off">
-    <button onclick="Vault.saveKey()">حفظ المفتاح</button>
+    <label>Ozmo key (once per device)</label>
+    <input id="vault-key" placeholder="Paste your Ozmo key" autocomplete="off">
+    <button onclick="Vault.saveKey()">Save key</button>
     <div class="verr" id="vault-gate-err"></div>
   </div>
 
   <div class="vcard">
-    <label>إضافة / تعديل</label>
-    <input id="vault-site" placeholder="الموقع أو التطبيق (Steam، فيسبوك، الراوتر...)">
-    <input id="vault-user" placeholder="اليوزر / الإيميل (اختياري)">
-    <input id="vault-pass" placeholder="الباسورد" autocomplete="off">
-    <input id="vault-notes" placeholder="ملاحظة (اختياري)">
-    <button onclick="Vault.add()">احفظ</button>
+    <label>Add / edit</label>
+    <input id="vault-site" placeholder="Website or app (Steam, Facebook, router...)">
+    <input id="vault-user" placeholder="Username or email (optional)">
+    <input id="vault-pass" placeholder="Password" autocomplete="off">
+    <input id="vault-notes" placeholder="Note (optional)">
+    <button onclick="Vault.add()">Save</button>
     <div class="verr" id="vault-err"></div>
   </div>
 
   <div class="vcard">
-    <label>المحفوظ</label>
-    <div id="vault-list"><span class="vempty">بيحمّل...</span></div>
+    <label>Saved</label>
+    <div id="vault-list"><span class="vempty">Loading...</span></div>
   </div>
 </section>
 
@@ -1100,14 +1100,14 @@ window.Vault = (function () {
 
   function saveKey() {
     var v = (el('vault-key').value || '').trim();
-    if (!v) { el('vault-gate-err').textContent = 'المفتاح فاضي'; return; }
+    if (!v) { el('vault-gate-err').textContent = 'Key is empty'; return; }
     localStorage.setItem('ozmo_key', v);
     el('vault-gate').hidden = true;
     load();
   }
 
   function load() {
-    if (!key()) { el('vault-gate').hidden = false; el('vault-list').innerHTML = '<span class="vempty">محتاج مفتاح أوزمو الأول</span>'; return; }
+    if (!key()) { el('vault-gate').hidden = false; el('vault-list').innerHTML = '<span class="vempty">Add your Ozmo key first</span>'; return; }
     el('vault-gate').hidden = true;
     fetch(API + '/passwords/list', { headers: headers() }).then(function (r) {
       if (r.status === 401) { localStorage.removeItem('ozmo_key'); el('vault-gate').hidden = false; return null; }
@@ -1115,27 +1115,27 @@ window.Vault = (function () {
     }).then(function (d) {
       if (!d) return;
       var items = d.items || [];
-      if (!items.length) { el('vault-list').innerHTML = '<span class="vempty">مفيش حاجة محفوظة لسه</span>'; return; }
+      if (!items.length) { el('vault-list').innerHTML = '<span class="vempty">Nothing saved yet</span>'; return; }
       el('vault-list').innerHTML = items.map(function (i) {
         var sid = esc(i.site);
         return '<div class="vrow"><div><div class="vsite">' + sid + '</div>' +
           (i.username ? '<div class="vuser">' + esc(i.username) + '</div>' : '') +
-          '</div><div><button class="ghost" data-act="show" data-site="' + sid + '">اعرض</button> ' +
-          '<button class="ghost" data-act="del" data-site="' + sid + '">امسح</button></div></div>' +
+          '</div><div><button class="ghost" data-act="show" data-site="' + sid + '">Show</button> ' +
+          '<button class="ghost" data-act="del" data-site="' + sid + '">Delete</button></div></div>' +
           '<div id="vpw-' + sid + '"></div>';
       }).join('');
-    }).catch(function () { el('vault-list').innerHTML = '<span class="vempty">مش قادر أوصل لأوزمو دلوقتي</span>'; });
+    }).catch(function () { el('vault-list').innerHTML = '<span class="vempty">Cannot reach Ozmo right now</span>'; });
   }
 
   function add() {
     var body = { site: el('vault-site').value, username: el('vault-user').value, password: el('vault-pass').value, notes: el('vault-notes').value };
-    if (!body.site || !body.password) { el('vault-err').textContent = 'الموقع والباسورد مطلوبين'; return; }
+    if (!body.site || !body.password) { el('vault-err').textContent = 'Website and password are required'; return; }
     fetch(API + '/passwords/save', { method: 'POST', headers: headers(), body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        el('vault-err').textContent = d.ok ? 'اتحفظ ✓' : ('مش اتحفظ: ' + (d.error || ''));
+        el('vault-err').textContent = d.ok ? 'Saved' : ('Not saved: ' + (d.error || ''));
         if (d.ok) { ['vault-site', 'vault-user', 'vault-pass', 'vault-notes'].forEach(function (id) { el(id).value = ''; }); load(); }
-      }).catch(function () { el('vault-err').textContent = 'النت قطع — جرب تاني'; });
+      }).catch(function () { el('vault-err').textContent = 'Network error, try again'; });
   }
 
   function show(site) {
@@ -1143,12 +1143,12 @@ window.Vault = (function () {
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.ok) el('vpw-' + site).innerHTML = '<div class="vpw">' + esc(d.username ? d.username + ' / ' : '') + esc(d.password) + '</div>';
-        else alert(d.error === 'not_found' ? 'مش موجود' : d.error);
+        else alert(d.error === 'not_found' ? 'Not found' : d.error);
       });
   }
 
   function del(site) {
-    if (!confirm('تمسح ' + site + '؟')) return;
+    if (!confirm('Delete ' + site + '?')) return;
     fetch(API + '/passwords/delete', { method: 'POST', headers: headers(), body: JSON.stringify({ site: site }) })
       .then(function () { load(); });
   }
@@ -1160,12 +1160,9 @@ window.Vault = (function () {
     if (b.dataset.act === 'del') del(b.dataset.site);
   });
 
-  // القسم بيظهر في الراوت #/vault
   function render() {
     var view = document.getElementById('view');
     if (!view) return;
-    var tpl = document.getElementById('vault-section');
-    if (tpl && tpl.parentNode !== view) view.innerHTML = '';
     if (!document.getElementById('vault-section')) {
       var holder = document.createElement('div');
       holder.innerHTML = TPL;
@@ -1187,14 +1184,13 @@ window.Vault = (function () {
   function boot() {
     var sec = document.getElementById('vault-section');
     TPL = sec ? sec.outerHTML : '';
-    if (sec) sec.remove(); // القسم بيترسم في #view وقت الحاجة بس
-    // زرار في السايدبار
+    if (sec) sec.remove();
     var nav = document.querySelector('nav');
     if (nav && !nav.querySelector('a[href="#/vault"]')) {
       var a = document.createElement('a');
       a.href = '#/vault';
-      a.addEventListener('click', openVault, true);
       a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg><span>Vault</span>';
+      a.addEventListener('click', openVault, true);
       nav.appendChild(a);
     }
     window.addEventListener('hashchange', function () { setTimeout(route, 0); });
