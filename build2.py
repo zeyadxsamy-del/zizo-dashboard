@@ -5,7 +5,7 @@ import base64, json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, "src", "fonts")
 OUT = os.path.join(HERE, "index.html")
-CRAWL = "/tmp/crawl"
+CRAWL = os.environ.get("DASH_CRAWL") or ("/workspace/crawl-data" if os.path.isdir("/workspace/crawl-data") else "/tmp/crawl")
 
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July",
